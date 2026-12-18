@@ -1,6 +1,6 @@
 {
   "name": "Badgespoof",
-  "description": "Badgespoof 1.4.0 by sy \u2014 Settings hardened, statusLine safe, auto-fetch detectables, full catalog, 0=ALL.",
+  "description": "Badgespoof 1.5.0 by sy \u2014 Crash-proof Settings (FormRow only). Auto-fetch, full catalog, Venus, 0=ALL.",
   "authors": [
     {
       "name": "sy",
@@ -11,6 +11,6 @@
   "vendetta": {
     "icon": "ic_trophy_24px"
   },
-  "version": "1.4.0",
-  "hash": "bd785dcc55ac2d69e2595af057601257ef3af25c517924a3dc96c19913918788"
+  "version": "1.5.0",
+  "hash": "1840fe3961145ee9cfdb93dcaea3ca36d21d182831733a512b0bd54e6b55dd74"
 }

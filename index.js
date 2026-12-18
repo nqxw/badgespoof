@@ -1,6 +1,6 @@
 (()=>{
 /**
- * Badgespoof 1.4.0.1 by sy — Endcord only.
+ * Badgespoof 1.5.0 by sy — Endcord only.
  * Full Discord detectables catalog (CDN ~25k / ~10k hooked).
  * Venus-style real hooked games. gametime / variety / stream via science.
  * 0 or "all" = entire pool. No artificial low caps.
@@ -387,8 +387,8 @@ async function runStream(hours,chunks){
 function onLoad(){
   try{
     ensureOnce();resolveMods();
-    log("onLoad Badgespoof 1.4.0.1 auto-fetch");
-    toast("Badgespoof 1.4.0 · auto detectables");
+    log("onLoad Badgespoof 1.5.0 auto-fetch");
+    toast("Badgespoof 1.5.0 · auto detectables");
     setTimeout(function(){
       refreshCatalogIfNeeded("boot").then(function(){
         toast("catalog · total="+catalogMeta.total+" hooked="+catalogMeta.hooked+(catalogMeta.newGames?(" · +"+catalogMeta.newGames+" new"):"")+" · "+catalogMeta.source);
@@ -415,127 +415,97 @@ function statusLine(){
 
 function Settings(){
   try{
-  resolveMods();
-  try{if(vendetta.storage&&vendetta.storage.useProxy)vendetta.storage.useProxy(storage);}catch(_e){}
-  var React=M.React,RN=M.RN,Forms=M.Forms;
-  if(!React||!React.createElement)return null;
-  var useState=React.useState;
-  var hS,setH,gS,setG,vS,setV,shS,setSh,scS,setSc;
-  if(typeof useState==="function"){
-    var a=useState(String(readNum("hours",10)));hS=a[0];setH=a[1];
-    var b=useState(String(readNum("gamesCount",0)));gS=b[0];setG=b[1];
-    var c=useState(String(readNum("varietyCount",0)));vS=c[0];setV=c[1];
-    var d=useState(String(readNum("streamHours",5)));shS=d[0];setSh=d[1];
-    var e=useState(String(readNum("streamChunks",8)));scS=e[0];setSc=e[1];
-  }else{
-    hS=String(readNum("hours",10));gS=String(readNum("gamesCount",0));vS=String(readNum("varietyCount",0));
-    shS=String(readNum("streamHours",5));scS=String(readNum("streamChunks",8));
-    setH=setG=setV=setSh=setSc=function(){};
-  }
-  function draftNum(setFn,key,val){
-    setFn(val);
-    var s=String(val||"").trim();
-    if(s===""){try{storage[key]=0;}catch(_e){}return;} /* empty → ALL */
-    s=s.replace(/[^\d.]/g,"");
-    if(s===""||s===".")return;
-    var n=parseFloat(s);
-    if(isFinite(n)&&n>=0){try{storage[key]=n;}catch(_e){}}
-  }
-  var status=(typeof statusLine==="function"?statusLine():(lastStatus||"idle"));
-  var poolN=preferReal()?(hookedGames.length||"…"):(allGames.length||"…");
+    resolveMods();
+    try{if(vendetta.storage&&vendetta.storage.useProxy)vendetta.storage.useProxy(storage);}catch(_e){}
+    var React=M.React,RN=M.RN,Forms=M.Forms;
+    if(!React||!React.createElement){
+      try{M.React=(metro.common&&metro.common.React)||fbp("useState","createElement");React=M.React;}catch(_e2){}
+      if(!React||!React.createElement)return null;
+    }
+    var status="idle";
+    try{status=statusLine();}catch(_e3){status=String(lastStatus||"idle");}
+    var hours=10,gamesC=0,varC=0,sHours=5,sChunks=8;
+    try{hours=readNum("hours",10);gamesC=readNum("gamesCount",0);varC=readNum("varietyCount",0);sHours=readNum("streamHours",5);sChunks=readNum("streamChunks",8);}catch(_e4){}
 
-  if(Forms&&Forms.FormRow){
-    try{
-      var kids=[];
-      kids.push(React.createElement(Forms.FormRow,{label:"Badgespoof 1.4.0",subLabel:status}));
-      kids.push(React.createElement(Forms.FormRow,{label:"Catalog",subLabel:"total "+catalogMeta.total+" · hooked "+catalogMeta.hooked+(catalogMeta.newGames?(" · +"+catalogMeta.newGames+" new"):"")+" · "+catalogMeta.source+" · auto "+(autoFetchEnabled()?"on":"off")+" · 0=ALL"}));
-      if(Forms.FormDivider)kids.push(React.createElement(Forms.FormDivider,null));
-      if(Forms.FormSwitch){
+    function bump(key,delta,minv){
+      try{
+        var n=readNum(key,minv);
+        n=Math.max(minv,n+delta);
+        storage[key]=n;
+        toast(key+"="+n);
+      }catch(_e){}
+    }
+    function setZero(key){try{storage[key]=0;toast(key+"=ALL");}catch(_e){}}
+
+    if(Forms&&Forms.FormRow){
+      try{
+        var kids=[];
+        kids.push(React.createElement(Forms.FormRow,{label:"Badgespoof 1.5",subLabel:status}));
+        kids.push(React.createElement(Forms.FormRow,{label:"Catalog",subLabel:"total "+(catalogMeta.total||0)+" hooked "+(catalogMeta.hooked||0)+" · "+(catalogMeta.source||"?")}));
         kids.push(React.createElement(Forms.FormRow,{
-          label:"Real detectables (Venus-style)",
-          subLabel:"hooked games only · pool "+poolN,
-          trailing:React.createElement(Forms.FormSwitch,{value:!!preferReal(),onValueChange:function(v){try{storage.preferReal=!!v;}catch(_e){}toast(v?"hooked only":"full catalog");}})
+          label:preferReal()?"Real detectables: ON":"Real detectables: OFF",
+          subLabel:"Venus-style hooked games",
+          onPress:function(){try{storage.preferReal=!preferReal();toast(preferReal()?"hooked ON":"all catalog");}catch(_e){}}
         }));
         kids.push(React.createElement(Forms.FormRow,{
-          label:"Auto-fetch new detectables",
-          subLabel:"reload Discord CDN on a timer · picks up new games",
-          trailing:React.createElement(Forms.FormSwitch,{
-            value:!!autoFetchEnabled(),
-            onValueChange:function(v){
-              try{storage.autoFetch=!!v;}catch(_e){}
-              if(v)startCatalogTimer();else{try{if(catalogTimer){clearInterval(catalogTimer);catalogTimer=null;}}catch(_e2){}}
-              toast(v?"auto-fetch on":"auto-fetch off");
-            }
-          })
+          label:autoFetchEnabled()?"Auto-fetch: ON":"Auto-fetch: OFF",
+          subLabel:"every "+readNum("fetchHours",6)+"h",
+          onPress:function(){
+            try{
+              storage.autoFetch=!autoFetchEnabled();
+              if(autoFetchEnabled())startCatalogTimer();
+              else{try{if(catalogTimer)clearInterval(catalogTimer);catalogTimer=null;}catch(_e){}}
+              toast(autoFetchEnabled()?"auto on":"auto off");
+            }catch(_e2){}
+          }
         }));
-      }
-      if(Forms.FormInput){
-        kids.push(React.createElement(Forms.FormInput,{title:"Gametime hours",value:hS,placeholder:"10",onChange:function(v){draftNum(setH,"hours",v);}}));
-        kids.push(React.createElement(Forms.FormInput,{title:"Gametime games (0 = ALL "+poolN+")",value:gS,placeholder:"0",onChange:function(v){draftNum(setG,"gamesCount",v);}}));
-        kids.push(React.createElement(Forms.FormInput,{title:"Variety count (0 = ALL "+poolN+")",value:vS,placeholder:"0",onChange:function(v){draftNum(setV,"varietyCount",v);}}));
-        kids.push(React.createElement(Forms.FormInput,{title:"Stream hours",value:shS,placeholder:"5",onChange:function(v){draftNum(setSh,"streamHours",v);}}));
-        kids.push(React.createElement(Forms.FormInput,{title:"Stream chunks",value:scS,placeholder:"8",onChange:function(v){draftNum(setSc,"streamChunks",v);}}));
-        kids.push(React.createElement(Forms.FormInput,{title:"Auto-fetch every N hours",value:String(readNum("fetchHours",6)),placeholder:"6",onChange:function(v){
-          draftNum(function(){},"fetchHours",v);
-          try{var n=Number(storage.fetchHours);if(isFinite(n)&&n>0){storage.fetchHours=n;startCatalogTimer();}}catch(_e){}
+        kids.push(React.createElement(Forms.FormRow,{label:"Hours: "+hours+" (tap +5)",onPress:function(){bump("hours",5,0.1);}}));
+        kids.push(React.createElement(Forms.FormRow,{label:"Hours -5",onPress:function(){bump("hours",-5,0.1);}}));
+        kids.push(React.createElement(Forms.FormRow,{label:"Gametime games: "+(gamesC>0?gamesC:"ALL")+" (+10)",onPress:function(){bump("gamesCount",10,0);}}));
+        kids.push(React.createElement(Forms.FormRow,{label:"Gametime games = ALL (0)",onPress:function(){setZero("gamesCount");}}));
+        kids.push(React.createElement(Forms.FormRow,{label:"Variety: "+(varC>0?varC:"ALL")+" (+10)",onPress:function(){bump("varietyCount",10,0);}}));
+        kids.push(React.createElement(Forms.FormRow,{label:"Variety = ALL (0)",onPress:function(){setZero("varietyCount");}}));
+        kids.push(React.createElement(Forms.FormRow,{label:busy?"STOP job":"Run gametime",subLabel:hours+"h · "+(gamesC>0?gamesC:"ALL"),onPress:function(){
+          if(busy){stopFlag=true;jobId++;toast("stopping");return;}
+          runGametime(readNum("hours",10),Math.floor(readNum("gamesCount",0)));
         }}));
-      }
-      if(Forms.FormDivider)kids.push(React.createElement(Forms.FormDivider,null));
-      kids.push(React.createElement(Forms.FormRow,{label:busy?"Stop job":"Run gametime",subLabel:readNum("hours",10)+"h · "+(!(readNum("gamesCount",0)>0)?"ALL":Math.floor(readNum("gamesCount",0))),onPress:function(){
-        if(busy){stopFlag=true;jobId++;toast("stopping…");return;}
-        runGametime(readNum("hours",10),Math.floor(readNum("gamesCount",0)));
-      }}));
-      kids.push(React.createElement(Forms.FormRow,{label:"Run variety",subLabel:(!(readNum("varietyCount",0)>0)?"ALL "+poolN:Math.floor(readNum("varietyCount",0)))+" · 60s each",onPress:function(){
-        if(busy){toast("busy");return;}
-        runVariety(Math.floor(readNum("varietyCount",0)));
-      }}));
-      kids.push(React.createElement(Forms.FormRow,{label:"Run ALL hooked variety",subLabel:"every Venus-detectable game · long job",onPress:function(){
-        if(busy){toast("busy");return;}
-        try{storage.preferReal=true;}catch(_e){}
-        runVariety(0);
-      }}));
-      kids.push(React.createElement(Forms.FormRow,{label:"Run streamtime",subLabel:readNum("streamHours",5)+"h · "+Math.floor(readNum("streamChunks",8)),onPress:function(){
-        if(busy){toast("busy");return;}
-        runStream(readNum("streamHours",5),Math.floor(readNum("streamChunks",8)));
-      }}));
-      kids.push(React.createElement(Forms.FormRow,{label:"Fetch detectables now",subLabel:"pull newest games from Discord CDN",onPress:function(){
-        refreshCatalogIfNeeded("manual").then(function(){
-          toast("total="+catalogMeta.total+" hooked="+catalogMeta.hooked+(catalogMeta.newGames?(" · +"+catalogMeta.newGames+" new"):"")+" · "+catalogMeta.source);
-        });
-      }}));
-      kids.push(React.createElement(Forms.FormRow,{label:"Status",subLabel:status}));
-      if(Forms.FormSection)return React.createElement(Forms.FormSection,{title:"Badgespoof — full catalog"},kids);
-      return React.createElement(React.Fragment,null,kids);
-    }catch(e){log("Forms",String(e));}
-  }
-
-  if(RN&&(RN.ScrollView||RN.View)&&RN.Text){
-    try{
-      var Scroll=RN.ScrollView||RN.View,Touch=RN.TouchableOpacity||RN.Pressable||RN.View,TI=RN.TextInput,rows=[];
-      rows.push(React.createElement(RN.Text,{key:"h",style:{color:"#fff",fontSize:18,fontWeight:"700",margin:16}},"Badgespoof 1.4.0"));
-      rows.push(React.createElement(RN.Text,{key:"s",style:{color:"#888",marginHorizontal:16,marginBottom:8}},status));
-      rows.push(React.createElement(RN.Text,{key:"c",style:{color:"#aaa",marginHorizontal:16,marginBottom:12}},"catalog "+catalogMeta.total+" · hooked "+catalogMeta.hooked+" · 0=ALL"));
-      function field(label,val,ph,fn){
-        rows.push(React.createElement(RN.Text,{key:label+"l",style:{color:"#bbb",marginHorizontal:16,marginTop:8}},label));
-        if(TI)rows.push(React.createElement(TI,{key:label+"i",value:String(val),placeholder:ph,placeholderTextColor:"#666",onChangeText:fn,keyboardType:"numeric",style:{color:"#fff",backgroundColor:"#1e1f22",marginHorizontal:16,borderRadius:8,padding:12,marginTop:4}}));
-      }
-      field("Gametime hours",hS,"10",function(v){draftNum(setH,"hours",v);});
-      field("Gametime games (0=ALL)",gS,"0",function(v){draftNum(setG,"gamesCount",v);});
-      field("Variety (0=ALL)",vS,"0",function(v){draftNum(setV,"varietyCount",v);});
-      field("Stream hours",shS,"5",function(v){draftNum(setSh,"streamHours",v);});
-      field("Stream chunks",scS,"8",function(v){draftNum(setSc,"streamChunks",v);});
-      function btn(k,lab,col,fn){rows.push(React.createElement(Touch,{key:k,onPress:fn,style:{padding:14,backgroundColor:col,marginHorizontal:16,borderRadius:8,marginTop:10}},React.createElement(RN.Text,{style:{color:"#fff",textAlign:"center",fontWeight:"700"}},lab)));}
-      btn("real",preferReal()?"Real detectables ON":"Real detectables OFF",preferReal()?"#3BA55D":"#4e5058",function(){storage.preferReal=!preferReal();toast(preferReal()?"hooked":"all");});
-      btn("gt",busy?"Stop":"Run gametime",busy?"#ED4245":"#5865F2",function(){if(busy){stopFlag=true;jobId++;return;}runGametime(readNum("hours",10),Math.floor(readNum("gamesCount",0)));});
-      btn("gv","Run variety","#3BA55D",function(){if(!busy)runVariety(Math.floor(readNum("varietyCount",0)));});
-      btn("all","Run ALL hooked variety","#5865F2",function(){if(!busy){storage.preferReal=true;runVariety(0);}});
-      btn("st","Run streamtime","#FAA61A",function(){if(!busy)runStream(readNum("streamHours",5),Math.floor(readNum("streamChunks",8)));});
-      btn("ref","Fetch detectables now","#4e5058",function(){refreshCatalogIfNeeded("manual").then(function(){toast("t="+catalogMeta.total+" h="+catalogMeta.hooked+(catalogMeta.newGames?(" +"+catalogMeta.newGames):""));});});btn("af",autoFetchEnabled()?"Auto-fetch ON":"Auto-fetch OFF",autoFetchEnabled()?"#3BA55D":"#4e5058",function(){storage.autoFetch=!autoFetchEnabled();if(autoFetchEnabled())startCatalogTimer();else{try{if(catalogTimer)clearInterval(catalogTimer);catalogTimer=null;}catch(_e){}}toast(autoFetchEnabled()?"auto on":"auto off");});
-      return React.createElement(Scroll,{style:{flex:1}},rows);
-    }catch(e){log("RN",String(e));}
-  }
+        kids.push(React.createElement(Forms.FormRow,{label:"Run variety",subLabel:(varC>0?varC:"ALL")+" · 60s each",onPress:function(){
+          if(busy){toast("busy");return;}
+          runVariety(Math.floor(readNum("varietyCount",0)));
+        }}));
+        kids.push(React.createElement(Forms.FormRow,{label:"Run ALL hooked variety",onPress:function(){
+          if(busy){toast("busy");return;}
+          try{storage.preferReal=true;}catch(_e){}
+          runVariety(0);
+        }}));
+        kids.push(React.createElement(Forms.FormRow,{label:"Run streamtime",subLabel:sHours+"h · "+sChunks,onPress:function(){
+          if(busy){toast("busy");return;}
+          runStream(readNum("streamHours",5),Math.floor(readNum("streamChunks",8)));
+        }}));
+        kids.push(React.createElement(Forms.FormRow,{label:"Fetch detectables now",onPress:function(){
+          refreshCatalogIfNeeded("manual").then(function(){
+            toast("total="+(catalogMeta.total||0)+" hooked="+(catalogMeta.hooked||0));
+          });
+        }}));
+        kids.push(React.createElement(Forms.FormRow,{label:"Status",subLabel:status}));
+        if(Forms.FormSection)return React.createElement(Forms.FormSection,{title:"Badgespoof"},kids);
+        return React.createElement(React.Fragment,null,kids);
+      }catch(e){log("Forms",String(e));}
+    }
+    if(RN&&RN.Text){
+      try{
+        var Scroll=RN.ScrollView||RN.View,Touch=RN.TouchableOpacity||RN.Pressable||RN.View,rows=[];
+        rows.push(React.createElement(RN.Text,{key:"t",style:{color:"#fff",fontSize:18,margin:16,fontWeight:"700"}},"Badgespoof 1.5"));
+        rows.push(React.createElement(RN.Text,{key:"s",style:{color:"#888",marginHorizontal:16,marginBottom:12}},status));
+        function btn(k,lab,col,fn){rows.push(React.createElement(Touch,{key:k,onPress:fn,style:{padding:14,backgroundColor:col,marginHorizontal:16,borderRadius:8,marginTop:8}},React.createElement(RN.Text,{style:{color:"#fff",textAlign:"center",fontWeight:"700"}},lab)));}
+        btn("gt",busy?"STOP":"Run gametime",busy?"#ED4245":"#5865F2",function(){if(busy){stopFlag=true;jobId++;return;}runGametime(readNum("hours",10),Math.floor(readNum("gamesCount",0)));});
+        btn("gv","Run variety","#3BA55D",function(){if(!busy)runVariety(Math.floor(readNum("varietyCount",0)));});
+        btn("ref","Fetch catalog","#4e5058",function(){refreshCatalogIfNeeded("manual");});
+        return React.createElement(Scroll,{style:{flex:1}},rows);
+      }catch(e){log("RN",String(e));}
+    }
+  }catch(e){log("Settings",String(e));}
   return null;
-  }catch(e){log("Settings",String(e));return null;}
 }
 
 return{onLoad:onLoad,onUnload:onUnload,settings:Settings};

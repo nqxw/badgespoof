@@ -1,0 +1,16 @@
+{
+  "name": "Badgespoof",
+  "description": "Badgespoof 1.3.0 by sy \u2014 Auto-fetch new Discord detectables on a timer. Full CDN catalog, Venus hooked, 0=ALL, gametime/variety/stream.",
+  "authors": [
+    {
+      "name": "sy",
+      "id": "0"
+    }
+  ],
+  "main": "index.js",
+  "vendetta": {
+    "icon": "ic_trophy_24px"
+  },
+  "version": "1.3.0",
+  "hash": "ab5993417105d11a2ecf48718df6abb862c8ca110b5d3bd3fd62e978fd28093e"
+}

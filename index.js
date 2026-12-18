@@ -1,6 +1,6 @@
 (()=>{
 /**
- * Badgespoof 1.3.0 by sy — Endcord only.
+ * Badgespoof 1.4.0.1 by sy — Endcord only.
  * Full Discord detectables catalog (CDN ~25k / ~10k hooked).
  * Venus-style real hooked games. gametime / variety / stream via science.
  * 0 or "all" = entire pool. No artificial low caps.
@@ -387,8 +387,8 @@ async function runStream(hours,chunks){
 function onLoad(){
   try{
     ensureOnce();resolveMods();
-    log("onLoad Badgespoof 1.3.0 auto-fetch");
-    toast("Badgespoof 1.3 · auto detectables");
+    log("onLoad Badgespoof 1.4.0.1 auto-fetch");
+    toast("Badgespoof 1.4.0 · auto detectables");
     setTimeout(function(){
       refreshCatalogIfNeeded("boot").then(function(){
         toast("catalog · total="+catalogMeta.total+" hooked="+catalogMeta.hooked+(catalogMeta.newGames?(" · +"+catalogMeta.newGames+" new"):"")+" · "+catalogMeta.source);
@@ -403,7 +403,18 @@ function onUnload(){
 }
 
 
+function statusLine(){
+  try{
+    return (busy?"RUNNING "+stats.done+"/"+stats.total:"idle")+" · "+lastStatus
+      +" · pool "+(preferReal()?"hooked "+hookedGames.length:"all "+allGames.length)
+      +" · ok "+stats.ok+" fail "+stats.fail+" ev "+stats.events
+      +" · "+catalogMeta.source
+      +(catalogMeta.newGames?(" · +"+catalogMeta.newGames+" new"):"");
+  }catch(_e){return lastStatus||"idle";}
+}
+
 function Settings(){
+  try{
   resolveMods();
   try{if(vendetta.storage&&vendetta.storage.useProxy)vendetta.storage.useProxy(storage);}catch(_e){}
   var React=M.React,RN=M.RN,Forms=M.Forms;
@@ -430,13 +441,13 @@ function Settings(){
     var n=parseFloat(s);
     if(isFinite(n)&&n>=0){try{storage[key]=n;}catch(_e){}}
   }
-  var status=statusLine();
+  var status=(typeof statusLine==="function"?statusLine():(lastStatus||"idle"));
   var poolN=preferReal()?(hookedGames.length||"…"):(allGames.length||"…");
 
   if(Forms&&Forms.FormRow){
     try{
       var kids=[];
-      kids.push(React.createElement(Forms.FormRow,{label:"Badgespoof 1.3",subLabel:status}));
+      kids.push(React.createElement(Forms.FormRow,{label:"Badgespoof 1.4.0",subLabel:status}));
       kids.push(React.createElement(Forms.FormRow,{label:"Catalog",subLabel:"total "+catalogMeta.total+" · hooked "+catalogMeta.hooked+(catalogMeta.newGames?(" · +"+catalogMeta.newGames+" new"):"")+" · "+catalogMeta.source+" · auto "+(autoFetchEnabled()?"on":"off")+" · 0=ALL"}));
       if(Forms.FormDivider)kids.push(React.createElement(Forms.FormDivider,null));
       if(Forms.FormSwitch){
@@ -501,7 +512,7 @@ function Settings(){
   if(RN&&(RN.ScrollView||RN.View)&&RN.Text){
     try{
       var Scroll=RN.ScrollView||RN.View,Touch=RN.TouchableOpacity||RN.Pressable||RN.View,TI=RN.TextInput,rows=[];
-      rows.push(React.createElement(RN.Text,{key:"h",style:{color:"#fff",fontSize:18,fontWeight:"700",margin:16}},"Badgespoof 1.3"));
+      rows.push(React.createElement(RN.Text,{key:"h",style:{color:"#fff",fontSize:18,fontWeight:"700",margin:16}},"Badgespoof 1.4.0"));
       rows.push(React.createElement(RN.Text,{key:"s",style:{color:"#888",marginHorizontal:16,marginBottom:8}},status));
       rows.push(React.createElement(RN.Text,{key:"c",style:{color:"#aaa",marginHorizontal:16,marginBottom:12}},"catalog "+catalogMeta.total+" · hooked "+catalogMeta.hooked+" · 0=ALL"));
       function field(label,val,ph,fn){
@@ -524,6 +535,7 @@ function Settings(){
     }catch(e){log("RN",String(e));}
   }
   return null;
+  }catch(e){log("Settings",String(e));return null;}
 }
 
 return{onLoad:onLoad,onUnload:onUnload,settings:Settings};

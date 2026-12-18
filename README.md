@@ -1,1 +1,1 @@
-Badgespoof 1.3.0 — auto-fetch new detectables
+Badgespoof 1.4.0

@@ -1,6 +1,6 @@
 (()=>{
 /**
- * Badgespoof 1.7.0 by sy — Endcord only.
+ * Badgespoof 1.8.0 by sy — Endcord only.
  * Full Discord detectables catalog (CDN ~25k / ~10k hooked).
  * Venus-style real hooked games. gametime / variety / stream via science.
  * 0 or "all" = entire pool. No artificial low caps.
@@ -48,7 +48,8 @@ function ensureOnce(){
     if(typeof storage.streamChunks!=="number"||!(storage.streamChunks>0))storage.streamChunks=8;
     if(typeof storage.preferReal!=="boolean")storage.preferReal=true;
     if(typeof storage.autoFetch!=="boolean")storage.autoFetch=true;
-    if(typeof storage.fetchHours!=="number"||!(storage.fetchHours>0))storage.fetchHours=6;
+    if(typeof storage.fetchSec!=="number"||!(storage.fetchSec>0))storage.fetchSec=60;
+    if(typeof storage.fetchSec!=="number"||!(storage.fetchSec>0))storage.fetchSec=60;
     if(typeof storage.locale!=="string")storage.locale="en-US";
     if(typeof storage.lastCatalogFetch!=="number")storage.lastCatalogFetch=0;
     if(typeof storage.lastCatalogTotal!=="number")storage.lastCatalogTotal=0;
@@ -187,9 +188,12 @@ async function loadGames(opts){
 
 function autoFetchEnabled(){try{return storage.autoFetch!==false;}catch(_e){return true;}}
 function fetchIntervalMs(){
-  var h=6;
-  try{var n=Number(storage.fetchHours);if(isFinite(n)&&n>0)h=Math.min(168,Math.max(0.25,n));}catch(_e){}
-  return Math.floor(h*3600*1000);
+  var sec=60;
+  try{
+    if(storage.fetchSec!=null){var n=Number(storage.fetchSec);if(isFinite(n)&&n>0)sec=Math.min(3600,Math.max(15,n));}
+    else if(storage.fetchHours!=null){var h=Number(storage.fetchHours);if(isFinite(h)&&h>0)sec=Math.min(3600,Math.max(15,Math.floor(h*3600)));}
+  }catch(_e){}
+  return Math.floor(sec*1000);
 }
 function catalogStale(){
   var last=0;
@@ -387,8 +391,8 @@ async function runStream(hours,chunks){
 function onLoad(){
   try{
     ensureOnce();resolveMods();
-    log("onLoad Badgespoof 1.7.0 auto-fetch");
-    toast("Badgespoof 1.7.0 · auto detectables");
+    log("onLoad Badgespoof 1.8.0 auto-fetch");
+    toast("Badgespoof 1.8 · fetch 60s · FlatList scroll");
     setTimeout(function(){
       refreshCatalogIfNeeded("boot").then(function(){
         toast("catalog · total="+catalogMeta.total+" hooked="+catalogMeta.hooked+(catalogMeta.newGames?(" · +"+catalogMeta.newGames+" new"):"")+" · "+catalogMeta.source);
@@ -422,114 +426,129 @@ function Settings(){
       try{M.React=(metro.common&&metro.common.React)||fbp("useState","createElement");React=M.React;}catch(_e2){}
       if(!React||!React.createElement)return null;
     }
+    if(!RN){
+      try{M.RN=(ui.components&&ui.components.General)||(metro.common&&metro.common.ReactNative)||fbp("View","Text","ScrollView","FlatList");RN=M.RN;}catch(_e3){}
+    }
     var status="idle";
-    try{status=statusLine();}catch(_e3){status=String(lastStatus||"idle");}
-    var hours=10,gamesC=0,varC=0,sHours=5,sChunks=8;
-    try{hours=readNum("hours",10);gamesC=readNum("gamesCount",0);varC=readNum("varietyCount",0);sHours=readNum("streamHours",5);sChunks=readNum("streamChunks",8);}catch(_e4){}
+    try{status=statusLine();}catch(_e4){status=String(lastStatus||"idle");}
 
     function bump(key,delta,minv){
-      try{
-        var n=readNum(key,minv);
-        n=Math.max(minv,n+delta);
-        storage[key]=n;
-        toast(key+"="+n);
-      }catch(_e){}
+      try{var n=readNum(key,minv);n=Math.max(minv,n+delta);storage[key]=n;toast(key+"="+n);}catch(_e){}
     }
     function setZero(key){try{storage[key]=0;toast(key+"=ALL");}catch(_e){}}
+    function secLabel(){
+      var s=60;
+      try{s=Number(storage.fetchSec)||60;}catch(_e){}
+      return s+"s";
+    }
 
-    if(Forms&&Forms.FormRow){
+    /* Build a list of row descriptors — render via FlatList so scroll ALWAYS works */
+    var rows=[];
+    function add(id,title,sub,fn){rows.push({id:id,title:title,sub:sub||"",fn:fn||null});}
+
+    add("ver","Badgespoof 1.8.0",status,null);
+    add("cat","Catalog","total "+(catalogMeta.total||0)+" hooked "+(catalogMeta.hooked||0)+" · "+(catalogMeta.source||"?"),null);
+    add("real",preferReal()?"Real detectables: ON":"Real detectables: OFF","Venus-style hooked games",function(){try{storage.preferReal=!preferReal();toast(preferReal()?"hooked ON":"all catalog");}catch(_e){}});
+    add("auto",autoFetchEnabled()?"Auto-fetch: ON":"Auto-fetch: OFF","every "+secLabel(),function(){
       try{
-        var kids=[];
-        kids.push(React.createElement(Forms.FormRow,{label:"Badgespoof 1.7.0",subLabel:status}));
-        kids.push(React.createElement(Forms.FormRow,{label:"Catalog",subLabel:"total "+(catalogMeta.total||0)+" hooked "+(catalogMeta.hooked||0)+" · "+(catalogMeta.source||"?")}));
-        kids.push(React.createElement(Forms.FormRow,{
-          label:preferReal()?"Real detectables: ON":"Real detectables: OFF",
-          subLabel:"Venus-style hooked games",
-          onPress:function(){try{storage.preferReal=!preferReal();toast(preferReal()?"hooked ON":"all catalog");}catch(_e){}}
-        }));
-        kids.push(React.createElement(Forms.FormRow,{
-          label:autoFetchEnabled()?"Auto-fetch: ON":"Auto-fetch: OFF",
-          subLabel:"every "+readNum("fetchHours",6)+"h",
-          onPress:function(){
-            try{
-              storage.autoFetch=!autoFetchEnabled();
-              if(autoFetchEnabled())startCatalogTimer();
-              else{try{if(catalogTimer)clearInterval(catalogTimer);catalogTimer=null;}catch(_e){}}
-              toast(autoFetchEnabled()?"auto on":"auto off");
-            }catch(_e2){}
+        storage.autoFetch=!autoFetchEnabled();
+        if(autoFetchEnabled())startCatalogTimer();
+        else{try{if(catalogTimer)clearInterval(catalogTimer);catalogTimer=null;}catch(_e){}}
+        toast(autoFetchEnabled()?"auto on · "+secLabel():"auto off");
+      }catch(_e2){}
+    });
+    add("sec60","Fetch interval: 60s","tap to set 60s",function(){try{storage.fetchSec=60;startCatalogTimer();toast("60s");}catch(_e){}});
+    add("sec30","Fetch interval: 30s","tap to set 30s",function(){try{storage.fetchSec=30;startCatalogTimer();toast("30s");}catch(_e){}});
+    add("h15","Hours: "+readNum("hours",10)+" (tap +5)",null,function(){bump("hours",5,1);});
+    add("h-5","Hours -5",null,function(){bump("hours",-5,1);});
+    add("g+","Gametime games: "+(readNum("gamesCount",0)||"ALL")+" (+10)",null,function(){bump("gamesCount",10,0);});
+    add("g0","Gametime games = ALL (0)",null,function(){setZero("gamesCount");});
+    add("v+","Variety: "+(readNum("varietyCount",0)||"ALL")+" (+10)",null,function(){bump("varietyCount",10,0);});
+    add("v0","Variety = ALL (0)",null,function(){setZero("varietyCount");});
+    add("runGT",busy?"STOP gametime":"Run gametime",readNum("hours",10)+"h · "+(readNum("gamesCount",0)||"ALL"),function(){
+      if(busy){stopFlag=true;jobId++;return;}
+      runGametime(readNum("hours",10),Math.floor(readNum("gamesCount",0)));
+    });
+    add("runV","Run variety",(readNum("varietyCount",0)||"ALL")+" · 60s each",function(){
+      if(!busy)runVariety(Math.floor(readNum("varietyCount",0)));
+    });
+    add("runS","Run streamtime",readNum("streamHours",5)+"h",function(){
+      if(!busy)runStream(readNum("streamHours",5),Math.floor(readNum("streamChunks",8)));
+    });
+    add("fetch","Fetch detectables now","CDN games.json",function(){
+      refreshCatalogIfNeeded("manual").then(function(){
+        toast("total="+(catalogMeta.total||0)+" hooked="+(catalogMeta.hooked||0)+" · "+(catalogMeta.source||"?"));
+      });
+    });
+    add("st","Status",status,null);
+
+    /* FlatList path — reliable scroll on Endcord settings sheets */
+    if(RN&&RN.FlatList){
+      return React.createElement(RN.FlatList,{
+        data:rows,
+        keyExtractor:function(item){return item.id;},
+        style:{flex:1},
+        contentContainerStyle:{paddingBottom:100,paddingHorizontal:0},
+        keyboardShouldPersistTaps:"handled",
+        showsVerticalScrollIndicator:true,
+        nestedScrollEnabled:true,
+        renderItem:function(info){
+          var item=info.item;
+          if(Forms&&Forms.FormRow){
+            return React.createElement(Forms.FormRow,{
+              label:item.title,
+              subLabel:item.sub||undefined,
+              onPress:item.fn||undefined
+            });
           }
-        }));
-        kids.push(React.createElement(Forms.FormRow,{label:"Hours: "+hours+" (tap +5)",onPress:function(){bump("hours",5,0.1);}}));
-        kids.push(React.createElement(Forms.FormRow,{label:"Hours -5",onPress:function(){bump("hours",-5,0.1);}}));
-        kids.push(React.createElement(Forms.FormRow,{label:"Gametime games: "+(gamesC>0?gamesC:"ALL")+" (+10)",onPress:function(){bump("gamesCount",10,0);}}));
-        kids.push(React.createElement(Forms.FormRow,{label:"Gametime games = ALL (0)",onPress:function(){setZero("gamesCount");}}));
-        kids.push(React.createElement(Forms.FormRow,{label:"Variety: "+(varC>0?varC:"ALL")+" (+10)",onPress:function(){bump("varietyCount",10,0);}}));
-        kids.push(React.createElement(Forms.FormRow,{label:"Variety = ALL (0)",onPress:function(){setZero("varietyCount");}}));
-        kids.push(React.createElement(Forms.FormRow,{label:busy?"STOP job":"Run gametime",subLabel:hours+"h · "+(gamesC>0?gamesC:"ALL"),onPress:function(){
-          if(busy){stopFlag=true;jobId++;toast("stopping");return;}
-          runGametime(readNum("hours",10),Math.floor(readNum("gamesCount",0)));
-        }}));
-        kids.push(React.createElement(Forms.FormRow,{label:"Run variety",subLabel:(varC>0?varC:"ALL")+" · 60s each",onPress:function(){
-          if(busy){toast("busy");return;}
-          runVariety(Math.floor(readNum("varietyCount",0)));
-        }}));
-        kids.push(React.createElement(Forms.FormRow,{label:"Run ALL hooked variety",onPress:function(){
-          if(busy){toast("busy");return;}
-          try{storage.preferReal=true;}catch(_e){}
-          runVariety(0);
-        }}));
-        kids.push(React.createElement(Forms.FormRow,{label:"Run streamtime",subLabel:sHours+"h · "+sChunks,onPress:function(){
-          if(busy){toast("busy");return;}
-          runStream(readNum("streamHours",5),Math.floor(readNum("streamChunks",8)));
-        }}));
-        kids.push(React.createElement(Forms.FormRow,{label:"Fetch detectables now",onPress:function(){
-          refreshCatalogIfNeeded("manual").then(function(){
-            toast("total="+(catalogMeta.total||0)+" hooked="+(catalogMeta.hooked||0));
-          });
-        }}));
-        kids.push(React.createElement(Forms.FormRow,{label:"Status",subLabel:status}));
-        var body=Forms.FormSection
-          ? React.createElement(Forms.FormSection,{title:"Badgespoof"},kids)
-          : React.createElement(React.Fragment,null,kids);
-        var maxH=620;
-        try{
-          var Dim=(RN&&RN.Dimensions)||null;
-          if(!Dim){try{Dim=require("react-native").Dimensions;}catch(_d){}}
-          if(Dim&&Dim.get)maxH=Math.floor(Dim.get("window").height*0.78);
-        }catch(_eH){}
-        if(RN&&RN.ScrollView){
-          return React.createElement(RN.ScrollView,{
-            style:{maxHeight:maxH,width:"100%"},
-            contentContainerStyle:{paddingBottom:120,paddingTop:4},
-            keyboardShouldPersistTaps:"handled",
-            nestedScrollEnabled:true,
-            showsVerticalScrollIndicator:true,
-            bounces:true,
-            alwaysBounceVertical:true
-          },body);
+          var Touch=RN.TouchableOpacity||RN.Pressable||RN.View;
+          return React.createElement(Touch,{
+            onPress:item.fn||undefined,
+            style:{paddingVertical:14,paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:"#2a2a2a"}
+          },
+            React.createElement(RN.Text,{style:{color:"#fff",fontSize:16}},item.title),
+            item.sub?React.createElement(RN.Text,{style:{color:"#888",fontSize:12,marginTop:2}},item.sub):null
+          );
         }
-        if(RN&&RN.View){
-          return React.createElement(RN.View,{style:{maxHeight:maxH}},body);
+      });
+    }
+
+    /* ScrollView fallback with explicit window maxHeight */
+    var maxH=620;
+    try{
+      var Dim=(RN&&RN.Dimensions)||null;
+      if(!Dim){try{Dim=require("react-native").Dimensions;}catch(_d){}}
+      if(Dim&&Dim.get)maxH=Math.floor(Dim.get("window").height*0.8);
+    }catch(_eH){}
+    var kids=[];
+    for(var i=0;i<rows.length;i++){
+      (function(item){
+        if(Forms&&Forms.FormRow){
+          kids.push(React.createElement(Forms.FormRow,{key:item.id,label:item.title,subLabel:item.sub||undefined,onPress:item.fn||undefined}));
+        }else if(RN&&RN.Text){
+          var Touch=RN.TouchableOpacity||RN.Pressable||RN.View;
+          kids.push(React.createElement(Touch,{key:item.id,onPress:item.fn||undefined,style:{padding:14}},
+            React.createElement(RN.Text,{style:{color:"#fff"}},item.title),
+            item.sub?React.createElement(RN.Text,{style:{color:"#888"}},item.sub):null
+          ));
         }
-        return body;
-      }catch(e){log("Forms",String(e));}
+      })(rows[i]);
     }
-    if(RN&&RN.Text){
-      try{
-        var Scroll=RN.ScrollView||RN.View,Touch=RN.TouchableOpacity||RN.Pressable||RN.View,rows=[];
-        rows.push(React.createElement(RN.Text,{key:"t",style:{color:"#fff",fontSize:18,margin:16,fontWeight:"700"}},"Badgespoof 1.7.0"));
-        rows.push(React.createElement(RN.Text,{key:"s",style:{color:"#888",marginHorizontal:16,marginBottom:12}},status));
-        function btn(k,lab,col,fn){rows.push(React.createElement(Touch,{key:k,onPress:fn,style:{padding:14,backgroundColor:col,marginHorizontal:16,borderRadius:8,marginTop:8}},React.createElement(RN.Text,{style:{color:"#fff",textAlign:"center",fontWeight:"700"}},lab)));}
-        btn("gt",busy?"STOP":"Run gametime",busy?"#ED4245":"#5865F2",function(){if(busy){stopFlag=true;jobId++;return;}runGametime(readNum("hours",10),Math.floor(readNum("gamesCount",0)));});
-        btn("gv","Run variety","#3BA55D",function(){if(!busy)runVariety(Math.floor(readNum("varietyCount",0)));});
-        btn("st","Run streamtime","#FAA61A",function(){if(!busy)runStream(readNum("streamHours",5),Math.floor(readNum("streamChunks",8)));});
-        btn("ref","Fetch catalog","#4e5058",function(){refreshCatalogIfNeeded("manual");});
-        var maxH2=620;try{if(RN.Dimensions&&RN.Dimensions.get)maxH2=Math.floor(RN.Dimensions.get("window").height*0.78);}catch(_e){}return React.createElement(Scroll,{style:{maxHeight:maxH2},contentContainerStyle:{paddingBottom:120},keyboardShouldPersistTaps:"handled",showsVerticalScrollIndicator:true},rows);
-      }catch(e){log("RN",String(e));}
+    var body=Forms&&Forms.FormSection?React.createElement(Forms.FormSection,{title:"Badgespoof"},kids):React.createElement(React.Fragment,null,kids);
+    if(RN&&RN.ScrollView){
+      return React.createElement(RN.ScrollView,{
+        style:{maxHeight:maxH,width:"100%"},
+        contentContainerStyle:{paddingBottom:120},
+        keyboardShouldPersistTaps:"handled",
+        nestedScrollEnabled:true,
+        showsVerticalScrollIndicator:true
+      },body);
     }
+    return body;
   }catch(e){log("Settings",String(e));}
   return null;
 }
+
 
 return{onLoad:onLoad,onUnload:onUnload,settings:Settings};
 })()

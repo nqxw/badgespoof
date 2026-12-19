@@ -1,6 +1,6 @@
 {
   "name": "Badgespoof",
-  "description": "Badgespoof 1.7.0 by sy \u2014 Settings scroll via maxHeight. Science + catalog.",
+  "description": "Badgespoof 1.8.0 by sy \u2014 FlatList scroll. Auto-fetch every 60s. Full detectables CDN.",
   "authors": [
     {
       "name": "sy",
@@ -11,6 +11,6 @@
   "vendetta": {
     "icon": "ic_gamepad_24px"
   },
-  "version": "1.7.0",
-  "hash": "942bf478ac12544cbafb8897c7d7c87864215bf7c20286b01a78d296bc59c3f7"
+  "version": "1.8.0",
+  "hash": "87565c23bf87b99968473c98cc3a79412b99913c398c8262c88b06f0b0ec4891"
 }

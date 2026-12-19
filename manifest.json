@@ -1,6 +1,6 @@
 {
   "name": "Badgespoof",
-  "description": "Badgespoof 1.5.0 by sy \u2014 Crash-proof Settings (FormRow only). Auto-fetch, full catalog, Venus, 0=ALL.",
+  "description": "Badgespoof 1.6.0 by sy \u2014 Scroll fixed. Science gametime/variety + auto catalog.",
   "authors": [
     {
       "name": "sy",
@@ -9,8 +9,8 @@
   ],
   "main": "index.js",
   "vendetta": {
-    "icon": "ic_trophy_24px"
+    "icon": "ic_gamepad_24px"
   },
-  "version": "1.5.0",
-  "hash": "1840fe3961145ee9cfdb93dcaea3ca36d21d182831733a512b0bd54e6b55dd74"
+  "version": "1.6.0",
+  "hash": "060c1caa88ea71cc7c6e3acf64647d4baa85012f6311ca7f5868a1692daa087c"
 }

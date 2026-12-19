@@ -1,6 +1,6 @@
 (()=>{
 /**
- * Badgespoof 1.6.0 by sy — Endcord only.
+ * Badgespoof 1.7.0 by sy — Endcord only.
  * Full Discord detectables catalog (CDN ~25k / ~10k hooked).
  * Venus-style real hooked games. gametime / variety / stream via science.
  * 0 or "all" = entire pool. No artificial low caps.
@@ -387,8 +387,8 @@ async function runStream(hours,chunks){
 function onLoad(){
   try{
     ensureOnce();resolveMods();
-    log("onLoad Badgespoof 1.6.0 auto-fetch");
-    toast("Badgespoof 1.6.0 · auto detectables");
+    log("onLoad Badgespoof 1.7.0 auto-fetch");
+    toast("Badgespoof 1.7.0 · auto detectables");
     setTimeout(function(){
       refreshCatalogIfNeeded("boot").then(function(){
         toast("catalog · total="+catalogMeta.total+" hooked="+catalogMeta.hooked+(catalogMeta.newGames?(" · +"+catalogMeta.newGames+" new"):"")+" · "+catalogMeta.source);
@@ -440,7 +440,7 @@ function Settings(){
     if(Forms&&Forms.FormRow){
       try{
         var kids=[];
-        kids.push(React.createElement(Forms.FormRow,{label:"Badgespoof 1.6.0",subLabel:status}));
+        kids.push(React.createElement(Forms.FormRow,{label:"Badgespoof 1.7.0",subLabel:status}));
         kids.push(React.createElement(Forms.FormRow,{label:"Catalog",subLabel:"total "+(catalogMeta.total||0)+" hooked "+(catalogMeta.hooked||0)+" · "+(catalogMeta.source||"?")}));
         kids.push(React.createElement(Forms.FormRow,{
           label:preferReal()?"Real detectables: ON":"Real detectables: OFF",
@@ -491,33 +491,40 @@ function Settings(){
         var body=Forms.FormSection
           ? React.createElement(Forms.FormSection,{title:"Badgespoof"},kids)
           : React.createElement(React.Fragment,null,kids);
-        var scrollBody=body;
+        var maxH=620;
+        try{
+          var Dim=(RN&&RN.Dimensions)||null;
+          if(!Dim){try{Dim=require("react-native").Dimensions;}catch(_d){}}
+          if(Dim&&Dim.get)maxH=Math.floor(Dim.get("window").height*0.78);
+        }catch(_eH){}
         if(RN&&RN.ScrollView){
           return React.createElement(RN.ScrollView,{
-            style:{flex:1,height:"100%"},
-            contentContainerStyle:{paddingBottom:80,flexGrow:1},
+            style:{maxHeight:maxH,width:"100%"},
+            contentContainerStyle:{paddingBottom:120,paddingTop:4},
             keyboardShouldPersistTaps:"handled",
             nestedScrollEnabled:true,
-            showsVerticalScrollIndicator:true
-          },scrollBody);
+            showsVerticalScrollIndicator:true,
+            bounces:true,
+            alwaysBounceVertical:true
+          },body);
         }
         if(RN&&RN.View){
-          return React.createElement(RN.View,{style:{flex:1}},scrollBody);
+          return React.createElement(RN.View,{style:{maxHeight:maxH}},body);
         }
-        return scrollBody;
+        return body;
       }catch(e){log("Forms",String(e));}
     }
     if(RN&&RN.Text){
       try{
         var Scroll=RN.ScrollView||RN.View,Touch=RN.TouchableOpacity||RN.Pressable||RN.View,rows=[];
-        rows.push(React.createElement(RN.Text,{key:"t",style:{color:"#fff",fontSize:18,margin:16,fontWeight:"700"}},"Badgespoof 1.6.0"));
+        rows.push(React.createElement(RN.Text,{key:"t",style:{color:"#fff",fontSize:18,margin:16,fontWeight:"700"}},"Badgespoof 1.7.0"));
         rows.push(React.createElement(RN.Text,{key:"s",style:{color:"#888",marginHorizontal:16,marginBottom:12}},status));
         function btn(k,lab,col,fn){rows.push(React.createElement(Touch,{key:k,onPress:fn,style:{padding:14,backgroundColor:col,marginHorizontal:16,borderRadius:8,marginTop:8}},React.createElement(RN.Text,{style:{color:"#fff",textAlign:"center",fontWeight:"700"}},lab)));}
         btn("gt",busy?"STOP":"Run gametime",busy?"#ED4245":"#5865F2",function(){if(busy){stopFlag=true;jobId++;return;}runGametime(readNum("hours",10),Math.floor(readNum("gamesCount",0)));});
         btn("gv","Run variety","#3BA55D",function(){if(!busy)runVariety(Math.floor(readNum("varietyCount",0)));});
         btn("st","Run streamtime","#FAA61A",function(){if(!busy)runStream(readNum("streamHours",5),Math.floor(readNum("streamChunks",8)));});
         btn("ref","Fetch catalog","#4e5058",function(){refreshCatalogIfNeeded("manual");});
-        return React.createElement(Scroll,{style:{flex:1},contentContainerStyle:{paddingBottom:48},keyboardShouldPersistTaps:"handled"},rows);
+        var maxH2=620;try{if(RN.Dimensions&&RN.Dimensions.get)maxH2=Math.floor(RN.Dimensions.get("window").height*0.78);}catch(_e){}return React.createElement(Scroll,{style:{maxHeight:maxH2},contentContainerStyle:{paddingBottom:120},keyboardShouldPersistTaps:"handled",showsVerticalScrollIndicator:true},rows);
       }catch(e){log("RN",String(e));}
     }
   }catch(e){log("Settings",String(e));}

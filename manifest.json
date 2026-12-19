@@ -1,6 +1,6 @@
 {
   "name": "Badgespoof",
-  "description": "Badgespoof 1.6.0 by sy \u2014 Scroll fixed. Science gametime/variety + auto catalog.",
+  "description": "Badgespoof 1.7.0 by sy \u2014 Settings scroll via maxHeight. Science + catalog.",
   "authors": [
     {
       "name": "sy",
@@ -11,6 +11,6 @@
   "vendetta": {
     "icon": "ic_gamepad_24px"
   },
-  "version": "1.6.0",
-  "hash": "060c1caa88ea71cc7c6e3acf64647d4baa85012f6311ca7f5868a1692daa087c"
+  "version": "1.7.0",
+  "hash": "942bf478ac12544cbafb8897c7d7c87864215bf7c20286b01a78d296bc59c3f7"
 }

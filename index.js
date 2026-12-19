@@ -1,6 +1,6 @@
 (()=>{
 /**
- * Badgespoof 1.8.0 by sy — Endcord only.
+ * Badgespoof 1.9.0 by sy — Endcord only.
  * Full Discord detectables catalog (CDN ~25k / ~10k hooked).
  * Venus-style real hooked games. gametime / variety / stream via science.
  * 0 or "all" = entire pool. No artificial low caps.
@@ -391,8 +391,8 @@ async function runStream(hours,chunks){
 function onLoad(){
   try{
     ensureOnce();resolveMods();
-    log("onLoad Badgespoof 1.8.0 auto-fetch");
-    toast("Badgespoof 1.8 · fetch 60s · FlatList scroll");
+    log("onLoad Badgespoof 1.9.0 auto-fetch");
+    toast("Badgespoof 1.9 · fields + SPOOF");
     setTimeout(function(){
       refreshCatalogIfNeeded("boot").then(function(){
         toast("catalog · total="+catalogMeta.total+" hooked="+catalogMeta.hooked+(catalogMeta.newGames?(" · +"+catalogMeta.newGames+" new"):"")+" · "+catalogMeta.source);
@@ -427,124 +427,152 @@ function Settings(){
       if(!React||!React.createElement)return null;
     }
     if(!RN){
-      try{M.RN=(ui.components&&ui.components.General)||(metro.common&&metro.common.ReactNative)||fbp("View","Text","ScrollView","FlatList");RN=M.RN;}catch(_e3){}
+      try{M.RN=(ui.components&&ui.components.General)||(metro.common&&metro.common.ReactNative)||fbp("View","Text","ScrollView","FlatList","TextInput");RN=M.RN;}catch(_e3){}
     }
     var status="idle";
     try{status=statusLine();}catch(_e4){status=String(lastStatus||"idle");}
 
-    function bump(key,delta,minv){
-      try{var n=readNum(key,minv);n=Math.max(minv,n+delta);storage[key]=n;toast(key+"="+n);}catch(_e){}
+    function parseAny(v,defv){
+      if(v==null||v==="")return defv;
+      var n=parseInt(String(v).replace(/[^\d]/g,""),10);
+      if(!isFinite(n)||n<0)return defv;
+      return n;
     }
-    function setZero(key){try{storage[key]=0;toast(key+"=ALL");}catch(_e){}}
-    function secLabel(){
-      var s=60;
-      try{s=Number(storage.fetchSec)||60;}catch(_e){}
-      return s+"s";
+    function setHours(v){try{storage.hours=Math.max(1,parseAny(v,10));}catch(_e){}}
+    function setGames(v){try{storage.gamesCount=parseAny(v,0);}catch(_e){}}
+    function setVariety(v){try{storage.varietyCount=parseAny(v,0);}catch(_e){}}
+    function setStreamH(v){try{storage.streamHours=Math.max(1,parseAny(v,5));}catch(_e){}}
+
+    function doGametime(){
+      if(busy){stopFlag=true;jobId++;toast("stopping…");return;}
+      var h=Math.max(1,readNum("hours",10));
+      var g=Math.floor(readNum("gamesCount",0));
+      toast("spoof gametime · "+h+"h · games "+(g||"ALL"));
+      runGametime(h,g);
+    }
+    function doVariety(){
+      if(busy){stopFlag=true;jobId++;toast("stopping…");return;}
+      var v=Math.floor(readNum("varietyCount",0));
+      toast("spoof variety · "+(v||"ALL"));
+      runVariety(v);
+    }
+    function doBoth(){
+      if(busy){stopFlag=true;jobId++;toast("stopping…");return;}
+      var h=Math.max(1,readNum("hours",10));
+      var g=Math.floor(readNum("gamesCount",0));
+      var v=Math.floor(readNum("varietyCount",0));
+      toast("spoof BOTH · gt "+h+"h/"+ (g||"ALL") +" · var "+(v||"ALL"));
+      (async function(){
+        await runGametime(h,g);
+        if(stopFlag)return;
+        await runVariety(v);
+      })();
+    }
+    function doStream(){
+      if(busy){stopFlag=true;jobId++;toast("stopping…");return;}
+      var h=Math.max(1,readNum("streamHours",5));
+      var c=Math.max(1,Math.floor(readNum("streamChunks",8)));
+      runStream(h,c);
     }
 
-    /* Build a list of row descriptors — render via FlatList so scroll ALWAYS works */
-    var rows=[];
-    function add(id,title,sub,fn){rows.push({id:id,title:title,sub:sub||"",fn:fn||null});}
+    var items=[];
+    function push(kind,id,props){items.push({kind:kind,id:id,props:props});}
 
-    add("ver","Badgespoof 1.8.0",status,null);
-    add("cat","Catalog","total "+(catalogMeta.total||0)+" hooked "+(catalogMeta.hooked||0)+" · "+(catalogMeta.source||"?"),null);
-    add("real",preferReal()?"Real detectables: ON":"Real detectables: OFF","Venus-style hooked games",function(){try{storage.preferReal=!preferReal();toast(preferReal()?"hooked ON":"all catalog");}catch(_e){}});
-    add("auto",autoFetchEnabled()?"Auto-fetch: ON":"Auto-fetch: OFF","every "+secLabel(),function(){
+    push("label","ver",{title:"Badgespoof 1.9.0",sub:status});
+    push("label","cat",{title:"Catalog",sub:"total "+(catalogMeta.total||0)+" hooked "+(catalogMeta.hooked||0)+" · "+(catalogMeta.source||"?")});
+    push("btn","real",{title:preferReal()?"Real detectables: ON":"Real detectables: OFF",sub:"Venus-style hooked games",fn:function(){try{storage.preferReal=!preferReal();toast(preferReal()?"hooked ON":"all");}catch(_e){}}});
+    push("btn","auto",{title:autoFetchEnabled()?"Auto-fetch: ON":"Auto-fetch: OFF",sub:"every "+(Number(storage.fetchSec)||60)+"s",fn:function(){
       try{
         storage.autoFetch=!autoFetchEnabled();
         if(autoFetchEnabled())startCatalogTimer();
         else{try{if(catalogTimer)clearInterval(catalogTimer);catalogTimer=null;}catch(_e){}}
-        toast(autoFetchEnabled()?"auto on · "+secLabel():"auto off");
+        toast(autoFetchEnabled()?"auto on":"auto off");
       }catch(_e2){}
-    });
-    add("sec60","Fetch interval: 60s","tap to set 60s",function(){try{storage.fetchSec=60;startCatalogTimer();toast("60s");}catch(_e){}});
-    add("sec30","Fetch interval: 30s","tap to set 30s",function(){try{storage.fetchSec=30;startCatalogTimer();toast("30s");}catch(_e){}});
-    add("h15","Hours: "+readNum("hours",10)+" (tap +5)",null,function(){bump("hours",5,1);});
-    add("h-5","Hours -5",null,function(){bump("hours",-5,1);});
-    add("g+","Gametime games: "+(readNum("gamesCount",0)||"ALL")+" (+10)",null,function(){bump("gamesCount",10,0);});
-    add("g0","Gametime games = ALL (0)",null,function(){setZero("gamesCount");});
-    add("v+","Variety: "+(readNum("varietyCount",0)||"ALL")+" (+10)",null,function(){bump("varietyCount",10,0);});
-    add("v0","Variety = ALL (0)",null,function(){setZero("varietyCount");});
-    add("runGT",busy?"STOP gametime":"Run gametime",readNum("hours",10)+"h · "+(readNum("gamesCount",0)||"ALL"),function(){
-      if(busy){stopFlag=true;jobId++;return;}
-      runGametime(readNum("hours",10),Math.floor(readNum("gamesCount",0)));
-    });
-    add("runV","Run variety",(readNum("varietyCount",0)||"ALL")+" · 60s each",function(){
-      if(!busy)runVariety(Math.floor(readNum("varietyCount",0)));
-    });
-    add("runS","Run streamtime",readNum("streamHours",5)+"h",function(){
-      if(!busy)runStream(readNum("streamHours",5),Math.floor(readNum("streamChunks",8)));
-    });
-    add("fetch","Fetch detectables now","CDN games.json",function(){
-      refreshCatalogIfNeeded("manual").then(function(){
-        toast("total="+(catalogMeta.total||0)+" hooked="+(catalogMeta.hooked||0)+" · "+(catalogMeta.source||"?"));
-      });
-    });
-    add("st","Status",status,null);
+    }});
+    push("btn","fetch",{title:"Fetch detectables now",sub:"CDN games.json",fn:function(){
+      refreshCatalogIfNeeded("manual").then(function(){toast("total="+(catalogMeta.total||0)+" hooked="+(catalogMeta.hooked||0));});
+    }});
 
-    /* FlatList path — reliable scroll on Endcord settings sheets */
+    /* —— input fields —— */
+    push("input","in_hours",{title:"Gametime hours",value:String(readNum("hours",10)),placeholder:"e.g. 15",onChange:setHours});
+    push("input","in_games",{title:"Gametime games count (0 = ALL)",value:String(readNum("gamesCount",0)),placeholder:"0 = all games",onChange:setGames});
+    push("input","in_var",{title:"Game variety count (0 = ALL)",value:String(readNum("varietyCount",0)),placeholder:"0 = all games",onChange:setVariety});
+    push("input","in_stream",{title:"Streamtime hours",value:String(readNum("streamHours",5)),placeholder:"5",onChange:setStreamH});
+
+    /* —— spoof buttons —— */
+    push("btn","spoof_gt",{title:busy?"STOP":"SPOOF GAMETIME",sub:readNum("hours",10)+"h · "+(readNum("gamesCount",0)||"ALL")+" games",fn:doGametime});
+    push("btn","spoof_var",{title:busy?"STOP":"SPOOF VARIETY",sub:(readNum("varietyCount",0)||"ALL")+" games · 60s each",fn:doVariety});
+    push("btn","spoof_both",{title:busy?"STOP":"SPOOF BOTH (gametime + variety)",sub:"runs gametime then variety",fn:doBoth});
+    push("btn","spoof_stream",{title:busy?"STOP":"SPOOF STREAMTIME",sub:readNum("streamHours",5)+"h",fn:doStream});
+    push("label","foot",{title:"Status",sub:status});
+
+    function renderRow(item){
+      var p=item.props||{};
+      if(item.kind==="input"){
+        if(Forms&&Forms.FormInput){
+          return React.createElement(Forms.FormInput,{
+            title:p.title,
+            value:p.value,
+            placeholder:p.placeholder||"",
+            onChange:function(v){try{p.onChange(v);}catch(_e){}}
+          });
+        }
+        if(RN&&RN.TextInput){
+          return React.createElement(RN.View,{style:{paddingHorizontal:16,paddingVertical:8}},
+            React.createElement(RN.Text,{style:{color:"#bbb",marginBottom:4}},p.title),
+            React.createElement(RN.TextInput,{
+              value:p.value,
+              placeholder:p.placeholder||"",
+              placeholderTextColor:"#666",
+              keyboardType:"number-pad",
+              onChangeText:function(v){try{p.onChange(v);}catch(_e){}},
+              style:{color:"#fff",borderBottomWidth:1,borderBottomColor:"#444",paddingVertical:8,fontSize:16}
+            })
+          );
+        }
+      }
+      if(Forms&&Forms.FormRow){
+        return React.createElement(Forms.FormRow,{
+          label:p.title,
+          subLabel:p.sub||undefined,
+          onPress:p.fn||undefined
+        });
+      }
+      var Touch=RN&&(RN.TouchableOpacity||RN.Pressable)||null;
+      var Wrap=Touch||(RN&&RN.View)||React.Fragment;
+      return React.createElement(Wrap,{onPress:p.fn||undefined,style:{paddingVertical:14,paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:"#2a2a2a"}},
+        RN&&RN.Text?React.createElement(RN.Text,{style:{color:"#fff",fontSize:16,fontWeight:p.fn?"700":"400"}},p.title):null,
+        (p.sub&&RN&&RN.Text)?React.createElement(RN.Text,{style:{color:"#888",fontSize:12,marginTop:2}},p.sub):null
+      );
+    }
+
     if(RN&&RN.FlatList){
       return React.createElement(RN.FlatList,{
-        data:rows,
-        keyExtractor:function(item){return item.id;},
+        data:items,
+        keyExtractor:function(it){return it.id;},
         style:{flex:1},
-        contentContainerStyle:{paddingBottom:100,paddingHorizontal:0},
+        contentContainerStyle:{paddingBottom:120},
         keyboardShouldPersistTaps:"handled",
         showsVerticalScrollIndicator:true,
         nestedScrollEnabled:true,
-        renderItem:function(info){
-          var item=info.item;
-          if(Forms&&Forms.FormRow){
-            return React.createElement(Forms.FormRow,{
-              label:item.title,
-              subLabel:item.sub||undefined,
-              onPress:item.fn||undefined
-            });
-          }
-          var Touch=RN.TouchableOpacity||RN.Pressable||RN.View;
-          return React.createElement(Touch,{
-            onPress:item.fn||undefined,
-            style:{paddingVertical:14,paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:"#2a2a2a"}
-          },
-            React.createElement(RN.Text,{style:{color:"#fff",fontSize:16}},item.title),
-            item.sub?React.createElement(RN.Text,{style:{color:"#888",fontSize:12,marginTop:2}},item.sub):null
-          );
-        }
+        renderItem:function(info){return renderRow(info.item);}
       });
     }
 
-    /* ScrollView fallback with explicit window maxHeight */
-    var maxH=620;
-    try{
-      var Dim=(RN&&RN.Dimensions)||null;
-      if(!Dim){try{Dim=require("react-native").Dimensions;}catch(_d){}}
-      if(Dim&&Dim.get)maxH=Math.floor(Dim.get("window").height*0.8);
-    }catch(_eH){}
+    var maxH=640;
+    try{var Dim=RN&&RN.Dimensions;if(Dim&&Dim.get)maxH=Math.floor(Dim.get("window").height*0.8);}catch(_e){}
     var kids=[];
-    for(var i=0;i<rows.length;i++){
-      (function(item){
-        if(Forms&&Forms.FormRow){
-          kids.push(React.createElement(Forms.FormRow,{key:item.id,label:item.title,subLabel:item.sub||undefined,onPress:item.fn||undefined}));
-        }else if(RN&&RN.Text){
-          var Touch=RN.TouchableOpacity||RN.Pressable||RN.View;
-          kids.push(React.createElement(Touch,{key:item.id,onPress:item.fn||undefined,style:{padding:14}},
-            React.createElement(RN.Text,{style:{color:"#fff"}},item.title),
-            item.sub?React.createElement(RN.Text,{style:{color:"#888"}},item.sub):null
-          ));
-        }
-      })(rows[i]);
-    }
-    var body=Forms&&Forms.FormSection?React.createElement(Forms.FormSection,{title:"Badgespoof"},kids):React.createElement(React.Fragment,null,kids);
+    for(var i=0;i<items.length;i++)kids.push(React.createElement(React.Fragment,{key:items[i].id},renderRow(items[i])));
     if(RN&&RN.ScrollView){
       return React.createElement(RN.ScrollView,{
-        style:{maxHeight:maxH,width:"100%"},
+        style:{maxHeight:maxH},
         contentContainerStyle:{paddingBottom:120},
         keyboardShouldPersistTaps:"handled",
-        nestedScrollEnabled:true,
-        showsVerticalScrollIndicator:true
-      },body);
+        showsVerticalScrollIndicator:true,
+        nestedScrollEnabled:true
+      },kids);
     }
-    return body;
+    return React.createElement(React.Fragment,null,kids);
   }catch(e){log("Settings",String(e));}
   return null;
 }

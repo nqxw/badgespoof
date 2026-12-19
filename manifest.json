@@ -1,6 +1,6 @@
 {
   "name": "Badgespoof",
-  "description": "Badgespoof 1.8.0 by sy \u2014 FlatList scroll. Auto-fetch every 60s. Full detectables CDN.",
+  "description": "Badgespoof 1.9.0 by sy \u2014 Number fields for gametime/variety + SPOOF buttons. FlatList scroll. 60s fetch.",
   "authors": [
     {
       "name": "sy",
@@ -11,6 +11,6 @@
   "vendetta": {
     "icon": "ic_gamepad_24px"
   },
-  "version": "1.8.0",
-  "hash": "87565c23bf87b99968473c98cc3a79412b99913c398c8262c88b06f0b0ec4891"
+  "version": "1.9.0",
+  "hash": "9516ca8a5a27568c001f975ff6f1269fd3017ae9a34b76cdcd8e2f071148b1f0"
 }

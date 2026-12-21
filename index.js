@@ -1,6 +1,6 @@
 (()=>{
 /**
- * Badgespoof 1.9.0 by sy — Endcord only.
+ * Badgespoof 1.9.1 by sy — Endcord only.
  * Full Discord detectables catalog (CDN ~25k / ~10k hooked).
  * Venus-style real hooked games. gametime / variety / stream via science.
  * 0 or "all" = entire pool. No artificial low caps.
@@ -294,7 +294,7 @@ function chunkEvents(events){
 async function postScience(events){
   if(!events||!events.length)return 0;
   if(!analytics){await fetchAnalytics();if(!analytics)return 401;}
-  var parts=chunkEvents(events),last=0;
+  var parts=chunkEvents(events),last=0,allOk=true;
   for(var p=0;p<parts.length;p++){
     if(stopFlag)return last;
     var body={token:analytics,events:parts[p]},done=false;
@@ -302,12 +302,13 @@ async function postScience(events){
       if(stopFlag)return last;
       var res=await request("POST",SCIENCE,body);
       last=res.status||0;
-      if(res.status===204){stats.ok++;stats.events+=parts[p].length;stats.batches++;done=true;break;}
+      if(res.status===204){stats.events+=parts[p].length;stats.batches++;done=true;break;}
       if((res.status===401||res.status===403)&&attempt<2){await fetchAnalytics();body.token=analytics;await sleep(400);continue;}
       if(res.status===429){var wait=2;try{if(res.data&&res.data.retry_after)wait=parseFloat(res.data.retry_after)||2;}catch(_e){}await sleep(Math.min(wait,20)*1000);continue;}
-      stats.fail++;done=true;
+      stats.fail++;allOk=false;done=true;
     }
     if(last===401||last===403)return last;
+    if(last!==204)allOk=false;
     if(p<parts.length-1)await sleep(250);
   }
   return last;
@@ -322,7 +323,9 @@ async function runOverPool(kind,pick,perGameFn){
     for(var b=0;b<batch.length;b++)events=events.concat(perGameFn(batch[b]));
     var st=await postScience(events);
     stats.done=Math.min(pick.length,i+batch.length);
-    lastStatus=kind+" "+stats.done+"/"+pick.length+" · st="+st+" · ok="+stats.ok;
+    /* ok = games successfully accepted (st 204), not science POST batch count */
+    if(st===204)stats.ok+=batch.length;
+    lastStatus=kind+" "+stats.done+"/"+pick.length+" · st="+st+" · gamesOk="+stats.ok+" · batches="+stats.batches;
     if(st===401||st===403){toast("science "+st);break;}
     await sleep(SCIENCE_DELAY+Math.random()*SCIENCE_WOBBLE);
   }
@@ -341,7 +344,7 @@ async function runGametime(hours,gamesCount){
     var hoursEach=Math.max(0.05,hours/Math.max(1,pick.length));
     lastStatus="gametime "+pick.length+"/"+poolForJob().length+" · "+catalogMeta.source;
     await runOverPool("gt",pick,function(g){return sessionsForHours(g.id,g.name,g.exe,hoursEach);});
-    lastStatus="gametime done · "+stats.done+" games · ok="+stats.ok+" fail="+stats.fail+" ev="+stats.events;
+    lastStatus="gametime done · gamesOk="+stats.ok+"/"+stats.done+" fail="+stats.fail+" batches="+stats.batches+" ev="+stats.events;
     toast(lastStatus+" · lag 1–2d");
   }catch(e){lastStatus=String(e&&e.message||e);}
   finally{if(my===jobId)busy=false;}
@@ -359,7 +362,7 @@ async function runVariety(count){
     var pick=pickGames(count);
     lastStatus="variety "+pick.length+"/"+poolForJob().length;
     await runOverPool("var",pick,function(g){return sessionEvents(g.id,g.name,g.exe,60*1000);});
-    lastStatus="variety done · "+stats.done+" · ok="+stats.ok+" fail="+stats.fail;
+    lastStatus="variety done · gamesOk="+stats.ok+"/"+stats.done+" fail="+stats.fail+" batches="+stats.batches;
     toast(lastStatus+" · lag 1–2d");
   }catch(e){lastStatus=String(e&&e.message||e);}
   finally{if(my===jobId)busy=false;}
@@ -378,11 +381,13 @@ async function runStream(hours,chunks){
     for(var i=0;i<chunks;i++){
       if(stopFlag||my!==jobId)break;
       var st=await postScience(streamEvents(per));
-      stats.done=i+1;lastStatus="stream "+stats.done+"/"+chunks+" · "+st;
+      stats.done=i+1;
+      if(st===204)stats.ok++;
+      lastStatus="stream "+stats.done+"/"+chunks+" · st="+st+" · ok="+stats.ok;
       if(st===401||st===403){toast("science "+st);break;}
       await sleep(SCIENCE_DELAY+Math.random()*SCIENCE_WOBBLE);
     }
-    lastStatus="stream done · ok="+stats.ok+" fail="+stats.fail;
+    lastStatus="stream done · batchesOk="+stats.batches+" fail="+stats.fail+" ev="+stats.events;
     toast(lastStatus);
   }catch(e){lastStatus=String(e&&e.message||e);}
   finally{if(my===jobId)busy=false;}
@@ -391,7 +396,7 @@ async function runStream(hours,chunks){
 function onLoad(){
   try{
     ensureOnce();resolveMods();
-    log("onLoad Badgespoof 1.9.0 auto-fetch");
+    log("onLoad Badgespoof 1.9.1 auto-fetch");
     toast("Badgespoof 1.9 · fields + SPOOF");
     setTimeout(function(){
       refreshCatalogIfNeeded("boot").then(function(){
@@ -411,7 +416,8 @@ function statusLine(){
   try{
     return (busy?"RUNNING "+stats.done+"/"+stats.total:"idle")+" · "+lastStatus
       +" · pool "+(preferReal()?"hooked "+hookedGames.length:"all "+allGames.length)
-      +" · ok "+stats.ok+" fail "+stats.fail+" ev "+stats.events
+      +" · gamesOk "+stats.ok+"/"+ (stats.total||stats.done||0)
+      +" fail "+stats.fail+" batches "+stats.batches+" ev "+stats.events
       +" · "+catalogMeta.source
       +(catalogMeta.newGames?(" · +"+catalogMeta.newGames+" new"):"");
   }catch(_e){return lastStatus||"idle";}
@@ -478,7 +484,7 @@ function Settings(){
     var items=[];
     function push(kind,id,props){items.push({kind:kind,id:id,props:props});}
 
-    push("label","ver",{title:"Badgespoof 1.9.0",sub:status});
+    push("label","ver",{title:"Badgespoof 1.9.1",sub:status});
     push("label","cat",{title:"Catalog",sub:"total "+(catalogMeta.total||0)+" hooked "+(catalogMeta.hooked||0)+" · "+(catalogMeta.source||"?")});
     push("btn","real",{title:preferReal()?"Real detectables: ON":"Real detectables: OFF",sub:"Venus-style hooked games",fn:function(){try{storage.preferReal=!preferReal();toast(preferReal()?"hooked ON":"all");}catch(_e){}}});
     push("btn","auto",{title:autoFetchEnabled()?"Auto-fetch: ON":"Auto-fetch: OFF",sub:"every "+(Number(storage.fetchSec)||60)+"s",fn:function(){

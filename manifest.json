@@ -1,6 +1,6 @@
 {
   "name": "Badgespoof",
-  "description": "Badgespoof 1.9.0 by sy \u2014 Number fields for gametime/variety + SPOOF buttons. FlatList scroll. 60s fetch.",
+  "description": "Badgespoof 1.9.1 by sy \u2014 gamesOk counts games not science batches. FlatList scroll. 60s fetch.",
   "authors": [
     {
       "name": "sy",
@@ -9,8 +9,8 @@
   ],
   "main": "index.js",
   "vendetta": {
-    "icon": "ic_gamepad_24px"
+    "icon": "ic_games_24px"
   },
-  "version": "1.9.0",
-  "hash": "9516ca8a5a27568c001f975ff6f1269fd3017ae9a34b76cdcd8e2f071148b1f0"
+  "version": "1.9.1",
+  "hash": "37fa942e6dac70eacb9be72f0e0ee7102f2d913d47c0277e5aacfd05b943fc75"
 }

@@ -1,6 +1,6 @@
 {
   "name": "Badgespoof",
-  "description": "Badgespoof 1.9.2 by sy \u2014 faster science (batch 18, delay 120ms). gamesOk counts games.",
+  "description": "Badgespoof 1.9.3 by sy \u2014 logout fix: real XSP, stable launch id, platform UA, hard stop on 401, safeMode.",
   "authors": [
     {
       "name": "sy",
@@ -11,6 +11,6 @@
   "vendetta": {
     "icon": "ic_games_24px"
   },
-  "version": "1.9.2",
-  "hash": "52d0c2a912f6545379af2d62c0e746b2542a0b1e1c9fdbc3138d6799499ad11b"
+  "version": "1.9.3",
+  "hash": "4deb4c859a701578cf87e32d93cff13b77a3206d0797a0d614e18fe675eb1b0a"
 }

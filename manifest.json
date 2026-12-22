@@ -1,6 +1,6 @@
 {
   "name": "Badgespoof",
-  "description": "Badgespoof 1.9.9 \u2014 gametime games endless (pool-limited); variety 25k; hours 9e12; audit.",
+  "description": "Badgespoof 1.9.2 by sy \u2014 faster science (batch 18, delay 120ms). gamesOk counts games.",
   "authors": [
     {
       "name": "sy",
@@ -11,6 +11,6 @@
   "vendetta": {
     "icon": "ic_games_24px"
   },
-  "version": "1.9.9",
-  "hash": "8751c4f823b8dd9ac81dfbc924afe97f6775450201db7f5dc109ba717a4d3f41"
+  "version": "1.9.2",
+  "hash": "52d0c2a912f6545379af2d62c0e746b2542a0b1e1c9fdbc3138d6799499ad11b"
 }
